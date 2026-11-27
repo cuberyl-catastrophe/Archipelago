@@ -4,10 +4,8 @@ from typing import Any
 
 from .Items import IslesOfSeaAndSkyItem, item_table, non_key_items, key_items, note_items, \
     mysterious_items, meteorite_items, mysterious_meteorite_items, junk_weights, progression_items, trap_weights
-from .Locations import IslesOfSeaAndSkyAdvancement, AdvData, advancement_table, exclusion_table, \
-    jellyfish_table, seashell_table, note_table, mysterious_table, meteorite_table, \
-    circlet_meteorite_table, locksanity_table, snakesanity_table, secrets_table, get_locations, \
-    mysterious_snakesanity_table, meteorite_snakesanity_table, circlet_meteorite_snakesanity_table
+from .Locations import IslesOfSeaAndSkyAdvancement, AdvData, \
+    generate_location_data_table, generate_location_groups, generate_master_location_list
 from .Regions import isles_of_sea_and_sky_regions, circlet_regions, meteorite_regions, \
     mandatory_connections, meteorite_connections, circlet_connections, warp_logic_connections, \
     circlet_meteorite_connections, warp_logic_regions, circlet_meteorite_regions
@@ -100,27 +98,15 @@ class IslesOfSeaAndSkyWorld(World):
     options: IslesOfSeaAndSkyOptions
     web = IslesOfSeaAndSkyWeb()
 
+    # item_name_groups = generate_item_groups()
+    location_name_groups = generate_location_groups()
+
     ut_can_gen_without_yaml = True
 
     #explicit_indirect_conditions = False
 
     item_name_to_id = {name: data.code for name, data in item_table.items()}
-
-    location_name_to_id = (
-            {name: data.id for name, data in advancement_table.items()} |
-            {name: data.id for name, data in jellyfish_table.items()} |
-            {name: data.id for name, data in seashell_table.items()} |
-            {name: data.id for name, data in note_table.items()} |
-            {name: data.id for name, data in mysterious_table.items()} |
-            {name: data.id for name, data in meteorite_table.items()} |
-            {name: data.id for name, data in circlet_meteorite_table.items()} |
-            {name: data.id for name, data in locksanity_table.items()} |
-            {name: data.id for name, data in snakesanity_table.items()}|
-            {name: data.id for name, data in mysterious_snakesanity_table.items()}|
-            {name: data.id for name, data in meteorite_snakesanity_table.items()}|
-            {name: data.id for name, data in circlet_meteorite_snakesanity_table.items()}|
-            {name: data.id for name, data in secrets_table.items()}
-    )
+    location_name_to_id = {name: data.id for name, data in generate_master_location_list().items()}
 
 
     def _get_isles_of_sea_and_sky_data(self):
@@ -197,21 +183,27 @@ class IslesOfSeaAndSkyWorld(World):
         return self.random.choices(list(junk_pool.keys()), weights=list(junk_pool.values()))[0]
 
     def create_items(self):
+        active_locations = {
+            location.name
+            for location in self.get_locations()
+        }
 
-        self.multiworld.get_location("Ancient B3 - Ancient Key", self.player).place_locked_item(
+        # - - - - - - - - - -
+        # Ancient Isle Setup
+        self.multiworld.get_location("Ancient Isle B3 - Ancient Key", self.player).place_locked_item(
             self.create_item("Ancient Key"))
-        self.multiworld.get_location("Ancient A1 - Ancient Key", self.player).place_locked_item(
+        self.multiworld.get_location("Ancient Isle A1 - Ancient Key", self.player).place_locked_item(
             self.create_item("Ancient Key"))
-        self.multiworld.get_location("Ancient A2 - SE - Ancient Key", self.player).place_locked_item(
+        self.multiworld.get_location("Ancient Isle A2 - SE - Ancient Key", self.player).place_locked_item(
             self.create_item("Ancient Key"))
-        self.multiworld.get_location("Ancient A3 - N - Ancient Key", self.player).place_locked_item(
+        self.multiworld.get_location("Ancient Isle A3 - N - Ancient Key", self.player).place_locked_item(
             self.create_item("Ancient Key"))
-        self.multiworld.get_location("Ancient A3 - S - Ancient Key", self.player).place_locked_item(
+        self.multiworld.get_location("Ancient Isle A3 - S - Ancient Key", self.player).place_locked_item(
             self.create_item("Ancient Key"))
-        self.multiworld.get_location("Ancient C2 - Ancient Key", self.player).place_locked_item(
+        self.multiworld.get_location("Ancient Isle C2 - Ancient Key", self.player).place_locked_item(
             self.create_item("Ancient Key"))
 
-        self.multiworld.get_location("Ancient C0 - Star Piece", self.player).place_locked_item(
+        self.multiworld.get_location("Ancient Isle C0 - Star Piece", self.player).place_locked_item(
             self.create_item("Star Piece"))
 
         # Create copies of pools so that data isn't changed when multiple worlds are used
@@ -244,48 +236,54 @@ class IslesOfSeaAndSkyWorld(World):
         key_pool['Ancient Key'] -= 6
         key_pool['Star Piece'] -= 1
 
+        # - - - - - - - - - -
+        # Gem shuffle setup
         if not self.options.shuffle_gems:
             gem_names = {"Topaz", "Sapphire", "Ruby", "Diamond", "Obsidian"}
-            expected_gem_locations = (66 if self.options.shuffle_pyramidions else 62)
-            gem_locations = {loc_name: loc_name.rsplit(" - ", 1)[-1]
-                             for loc_name in advancement_table
-                             if loc_name.rsplit(" - ", 1)[-1] in gem_names}
-            if (self.options.shuffle_pyramidions):
-                gem_locations |= {loc_name: loc_name.rsplit(" - ", 1)[-1]
-                             for loc_name in mysterious_table
-                             if loc_name.rsplit(" - ", 1)[-1] in gem_names}
+            expected_gem_locations = (66 if self.options.circlet_content_enabled else 62)
+            gem_locations = {loc_name: gem_name
+                for gem_name in gem_names
+                for loc_name in self.location_name_groups[gem_name]
+                if loc_name in active_locations
+            }
             assert len(gem_locations) == expected_gem_locations, \
                 f"Expected {expected_gem_locations} gem locations, found {len(gem_locations)}"
             for loc_name, gem in gem_locations.items():
                 self.multiworld.get_location(loc_name, self.player).place_locked_item(
                     self.create_item(gem))
                 key_pool[gem] -= 1
-                    
+
+        # - - - - - - - - - -
+        # Elemental Quest setup
         if not self.options.shuffle_elemental_quests:
             elemental_quests_vanilla_placements = {
-                "Stone C0 - Topaz Quest Complete": "Awaken Earth Elementals",
-                "Water C0 - Sapphire Quest Complete": "Awaken Water Elementals",
-                "Fire C0 - Ruby Quest Complete": "Awaken Fire Elementals",
-                "Wind C2 - Diamond Quest Complete": "Awaken Wind Elementals",
-                "Serpent A1 - Obsidian Quest Complete": "Awaken Shadow Elementals",
+                "Stony Cliffs C0 - Topaz Quest Complete": "Awaken Earth Elementals",
+                "Tidal Reef C0 - Sapphire Quest Complete": "Awaken Water Elementals",
+                "Raging Volcano C0 - Ruby Quest Complete": "Awaken Fire Elementals",
+                "Frozen Spire C2 - Diamond Quest Complete": "Awaken Wind Elementals",
+                "Serpent Stacks A1 - Obsidian Quest Complete": "Awaken Shadow Elementals",
             }
             for loc_name, item_name in elemental_quests_vanilla_placements.items():
                 self.multiworld.get_location(loc_name, self.player).place_locked_item(
                     self.create_item(item_name))
                 progression_pool[item_name] -= 1
-                
+
+        # - - - - - - - - - -
+        # Big Bells
         if not self.options.shuffle_big_bell_hits:
             beast_bell_vanilla_placements = {
-                "Rolling B0 - Big Bell Rung": "Big Bell Hit - Rolling",
-                "Sunken B1 - Big Bell Rung": "Big Bell Hit - Sunken",
-                "Aggro A1 - Big Bell Rung": "Big Bell Hit - Aggro",
-                "Nunatak A1 - Big Bell Rung": "Big Bell Hit - Nunatak",
+                "Rolling Rocks B0 - Big Bell Rung": "Big Bell Hit - Rolling",
+                "Sunken Island B1 - Big Bell Rung": "Big Bell Hit - Sunken",
+                "Aggro Crag A1 - Big Bell Rung": "Big Bell Hit - Aggro",
+                "Sea Nunatak A1 - Big Bell Rung": "Big Bell Hit - Nunatak",
             }
             for loc_name, item_name in beast_bell_vanilla_placements.items():
                 self.multiworld.get_location(loc_name, self.player).place_locked_item(
                     self.create_item(item_name))
                 key_pool[item_name] -= 1
 
+        # - - - - - - - - - -
+        # Sanctum Shards
         if not self.options.shuffle_sanctum_shard_hits:
             sanctum_hits_vanilla_placements = {
                 "Sanctum A2 - Topaz Shard Hit": "Sanctum Shard Hit - Earth",
@@ -298,27 +296,27 @@ class IslesOfSeaAndSkyWorld(World):
                     self.create_item(item_name))
                 key_pool[item_name] -= 1
 
+        # - - - - - - - - - -
+        # Mysterious Content
         if ((self.options.route_required == "mysterious_ending") and (not self.options.shuffle_pyramidions)):
             # The one key
-            self.multiworld.get_location("Sunken A1 Serpent Secret - Ancient Key", self.player).place_locked_item(
+            self.multiworld.get_location("Sunken Island A1 Serpent Secret - Ancient Key", self.player).place_locked_item(
                     self.create_item("Ancient Key"))
             key_pool["Ancient Key"] -= 1
             # 4 obsidian
             if (self.options.shuffle_gems): # If shuffle gems is off then we already placed this gem in its vanilla location
-                obsidian_locations = {
-                    "Fire D3 Serpent Secret - Obsidian",
-                    "Aggro A0 Serpent Secret - Obsidian",
-                    "Nunatak A1 Serpent Secret - Obsidian",
-                    "Tropic A1 Serpent Secret - Obsidian"
+                mysterious_obsidian_locations = {
+                    "Raging Volcano D3 Serpent Secret - Obsidian",
+                    "Aggro Crag A0 Serpent Secret - Obsidian",
+                    "Sea Nunatak A1 Serpent Secret - Obsidian",
+                    "Star Tropic A1 Serpent Secret - Obsidian"
                 }
-                for loc_name in obsidian_locations:
+                for loc_name in mysterious_obsidian_locations:
                     self.multiworld.get_location(loc_name, self.player).place_locked_item(
                         self.create_item("Obsidian"))
                     key_pool["Obsidian"] -= 1
             # 30 pyramidions
-            pyramidion_locations = {loc_name: loc_name
-                             for loc_name in mysterious_table
-                             if " Pyramidion" in loc_name}
+            pyramidion_locations = self.location_name_groups["Pyramidions"]
             assert len(pyramidion_locations) == 30, \
                 f"Expected 30 pyramidion locations, found {len(pyramidion_locations)}"
             for loc_name in pyramidion_locations:
@@ -326,25 +324,27 @@ class IslesOfSeaAndSkyWorld(World):
                     self.create_item("Pyramidion"))
                 non_key_pool["Pyramidion"] -= 1
 
+        # - - - - - - - - - -
+        # Meteorites
         if False and (not self.options.shuffle_meteorites): # For upcoming meteorite goal
             warp_placements = {
-                "Stone C2 - Earth Warp Pattern":            "Warp Pattern - Earth",
-                "Water B4 - Water Warp Pattern":            "Warp Pattern - Water",
-                "Fire C3 - Fire Warp Pattern":              "Warp Pattern - Fire",
-                "Wind B3 - Wind Warp Pattern":              "Warp Pattern - Wind",
+                "Stony Cliffs C2 - Earth Warp Pattern":            "Warp Pattern - Earth",
+                "Tidal Reef B4 - Water Warp Pattern":            "Warp Pattern - Water",
+                "Raging Volcano C3 - Fire Warp Pattern":              "Warp Pattern - Fire",
+                "Frozen Spire B3 - Wind Warp Pattern":              "Warp Pattern - Wind",
                 "Warp ?? - Tropic Warp Pattern":            "Warp Pattern - Tropic",
-                "Lost B1 - Lost Warp Pattern":              "Warp Pattern - Lost",
+                "Lost Landing B1 - Lost Warp Pattern":              "Warp Pattern - Lost",
                 "Ancient Cavern B1 - Ancient Warp Pattern": "Warp Pattern - Ancient",
-                "Lost A0 - Compass Warp Pattern":           "Warp Pattern - Compass"
+                "Lost Landing A0 - Compass Warp Pattern":           "Warp Pattern - Compass"
             }
             for loc_name, item_name in warp_placements.items():
                 self.multiworld.get_location(loc_name, self.player).place_locked_item(
                     self.create_item(item_name))
                 key_pool[item_name] -= 1
                 meteorite_locations = {
-                    "Tropic B1 - Meteorite",
-                    "Lost A0 - Meteorite",
-                    "Ancient A0 - Meteorite",
+                    "Star Tropic B1 - Meteorite",
+                    "Lost Landing A0 - Meteorite",
+                    "Ancient Isle A0 - Meteorite",
                     "Totem B0 - Meteorite"
                 }
             for loc_name in meteorite_locations:
@@ -472,7 +472,7 @@ class IslesOfSeaAndSkyWorld(World):
                 else: regions[region] = (exits.copy(), [])
 
         # Get Locations
-        locations = get_locations(self.options)
+        locations = generate_location_data_table(self.options)
         # Assign Locations to their regions
 
         # Assign Locations to Regions
