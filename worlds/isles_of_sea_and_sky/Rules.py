@@ -1907,9 +1907,7 @@ def set_frozen_spire(world: "IslesOfSeaAndSkyWorld"):
                    Has("Awaken Wind Elementals")
                    & Has("Ancient Key", 46))
     world.set_rule(world.get_location("Frozen Spire D1 - E - Diamond"),
-                   (Has("Kite Cloak")
-                   | Has("Awaken Wind Elementals"))
-                    & Has("Ancient Key", 47))
+                    Has("Ancient Key", 47))
 
     # - - - - - - - - - -
     # Star Pieces
@@ -1974,9 +1972,6 @@ def set_frozen_spire(world: "IslesOfSeaAndSkyWorld"):
         world.set_rule(world.get_location("Frozen Spire D3 - Music Note"),
                        Has("Awaken Wind Elementals"))
 
-        world.set_rule(world.get_location("Frozen Spire E3 - Music Note"),
-                       Has("Awaken Wind Elementals"))
-
     # TODO: Implement Eggs and Ice Key randomization
     # This will involve calculating egg placements on the server side
 
@@ -2019,10 +2014,10 @@ def set_frozen_spire(world: "IslesOfSeaAndSkyWorld"):
                        Has("Ancient Key", 45))
 
         world.set_rule(world.get_location("Frozen Spire E1 - W - Snakeblock"),
-                       Has("Awaken Fire Elementals")
+                       Has("Awaken Wind Elementals")
                        & Has("Awaken Fire Elementals"))
         world.set_rule(world.get_location("Frozen Spire E1 - C - Snakeblock"),
-                       Has("Awaken Fire Elementals")
+                       Has("Awaken Wind Elementals")
                        & Has("Awaken Fire Elementals"))
 
         world.set_rule(world.get_location("Frozen Spire E3 - Snakeblock"),
