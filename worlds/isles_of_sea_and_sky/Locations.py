@@ -116,7 +116,7 @@ def generate_location_groups() -> dict[str, set[str]]:
         *location_groups["Obsidian"]
     }
 
-    # non auto generatable location groups
+    # non auto generated location groups
     location_groups["Music Puzzles"] = {
         "Stony Cliffs D1 - Music Puzzle Star Piece 1",
         "Stony Cliffs D1 - Music Puzzle Star Piece 2",
@@ -130,6 +130,21 @@ def generate_location_groups() -> dict[str, set[str]]:
         "Frozen Spire B4 - Music Puzzle Star Piece 1",
         "Frozen Spire B4 - Music Puzzle Star Piece 2",
         "Frozen Spire B4 - Music Puzzle Star Piece 3"
+    }
+
+    location_groups["Meta Puzzles"] = {
+        "Stony Cliffs A2 - Ancient Key",
+        "Stony Cliffs A2 - Obsidian",
+        "Stony Cliffs A2 - Tablet Puzzle Star Piece",
+        "Tidal Reef C4 - Ancient Key",
+        "Tidal Reef C4 - Obsidian",
+        "Tidal Reef C4 - Shell Puzzle Star Piece",
+        "Raging Volcano D4 - Ancient Key",
+        "Raging Volcano D4 - Obsidian",
+        "Raging Volcano D4 - Idol Puzzle Star Piece",
+        "Frozen Spire A1 - Ancient Key",
+        "Frozen Spire A1 - Obsidian",
+        "Frozen Spire A1 - Glyph Puzzle Star Piece"
     }
 
     return location_groups
